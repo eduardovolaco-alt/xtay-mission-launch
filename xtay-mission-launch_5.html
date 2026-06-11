@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Xtay: Mission Launch</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:#050510;color:#fff;min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:rgba(243,112,58,0.4);border-radius:99px;}
+button,input,select{font-family:'Poppins',sans-serif;}
+.card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:14px 18px;}
+.btn-orange{background:linear-gradient(135deg,#F3703A,#FF8C00);border:none;border-radius:12px;color:#fff;font-weight:700;cursor:pointer;transition:opacity .2s;}
+.btn-orange:hover{opacity:.88;}
+.btn-ghost{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:rgba(255,255,255,0.6);cursor:pointer;transition:all .2s;}
+.btn-ghost:hover{background:rgba(255,255,255,0.1);}
+input[type=text],input[type=password],select{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:11px 14px;color:#fff;outline:none;width:100%;}
+select option{background:#1a1a2e;}
+@keyframes floatUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-65px);opacity:0}}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,0.15);border-top-color:#F3703A;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;}
+#sync-indicator{position:fixed;top:14px;right:14px;z-index:9000;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.1);border-radius:99px;padding:5px 12px;font-size:11px;backdrop-filter:blur(8px);pointer-events:none;}
+#sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:background .4s;}
+.overlay{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0.72);}
+</style>
+</head>
+<body>
+
+<canvas id="stars" style="position:fixed;inset:0;pointer-events:none;z-index:0;"></canvas>
+
+<!-- SYNC -->
+<div id="sync-indicator">
+  <div id="sync-dot" style="background:#EF4444;"></div>
+  <span id="sync-label">Não conectado</span>
+</div>
+
+<!-- ══════════ TELA CONFIG ══════════ -->
+<div id="screen-config" class="screen active" style="align-items:center;justify-content:center;background:linear-gradient(160deg,#050510,#0F0A28,#050510);">
+  <div style="position:relative;z-index:1;max-width:440px;width:100%;padding:32px 24px;text-align:center;">
+    <div style="width:70px;height:70px;border-radius:18px;margin:0 auto 16px;background:linear-gradient(135deg,#F3703A,#FF8C00);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;box-shadow:0 0 40px rgba(243,112,58,.3);">X</div>
+    <div style="color:#F3703A;font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;margin-bottom:8px;">Xtay Smart Hotel</div>
+    <h1 style="font-weight:900;font-size:36px;line-height:1.1;margin-bottom:6px;">Mission<br><span style="color:#F3703A;">Launch</span></h1>
+    <p style="color:rgba(255,255,255,0.4);font-size:13px;margin:12px 0 26px;line-height:1.6;">Conecte ao mesmo Supabase do Assistente de Implantação para sincronização bilateral em tempo real.</p>
+
+    <div style="text-align:left;display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label style="color:rgba(255,255,255,0.5);font-size:12px;display:block;margin-bottom:6px;">Supabase URL</label>
+        <input type="text" id="sb-url" placeholder="https://xckzkejzvbcbxjmckiuu.supabase.co"/>
+      </div>
+      <div>
+        <label style="color:rgba(255,255,255,0.5);font-size:12px;display:block;margin-bottom:6px;">Supabase Anon Key</label>
+        <input type="password" id="sb-key" placeholder="eyJhbGci..."/>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:5px;">A mesma chave usada no Assistente de Implantação</div>
+      </div>
+
+      <!-- Diagrama de fluxo -->
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;">
+        <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:8px;font-weight:600;">Fluxo de sincronização</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;">
+          <span style="background:rgba(243,112,58,0.15);color:#F3703A;border-radius:8px;padding:4px 10px;font-weight:700;">🎮 Jogo</span>
+          <span style="color:rgba(255,255,255,0.3);">⟷</span>
+          <span style="background:rgba(16,185,129,0.15);color:#10B981;border-radius:8px;padding:4px 10px;font-weight:700;">🗄️ Supabase</span>
+          <span style="color:rgba(255,255,255,0.3);">⟷</span>
+          <span style="background:rgba(14,165,233,0.15);color:#38BDF8;border-radius:8px;padding:4px 10px;font-weight:700;">🤖 Assistente</span>
+        </div>
+        <div style="text-align:center;margin-top:6px;">
+          <span style="color:rgba(255,255,255,0.3);font-size:11px;">→</span>
+          <span style="background:rgba(99,102,241,0.15);color:#A78BFA;border-radius:8px;padding:3px 8px;font-size:11px;margin-left:4px;">ClickUp</span>
+        </div>
+      </div>
+
+      <div id="cfg-error" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px 14px;color:#FCA5A5;font-size:12px;"></div>
+
+      <button class="btn-orange" id="btn-connect" style="padding:14px;font-size:16px;margin-top:2px;" onclick="connectSupabase()">
+        Conectar e Entrar →
+      </button>
+      <div style="text-align:center;">
+        <button class="btn-ghost" style="padding:8px 18px;font-size:12px;" onclick="useDemo()">Usar modo demo (sem Supabase)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TELA SPLASH ══════════ -->
+<div id="screen-splash" class="screen" style="align-items:center;justify-content:center;background:linear-gradient(160deg,#050510,#0F0A28,#050510);flex-direction:column;">
+  <div style="position:relative;z-index:1;width:100%;max-width:580px;padding:28px 20px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+      <div style="display:flex;align-items:center;gap:11px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#F3703A,#FF8C00);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;">X</div>
+        <div><div style="color:#F3703A;font-weight:700;font-size:13px;letter-spacing:1px;">XTAY</div><div style="color:rgba(255,255,255,0.35);font-size:10px;">Mission Launch</div></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div id="splash-conn" style="font-size:11px;color:rgba(255,255,255,0.35);"></div>
+        <button class="btn-ghost" style="padding:5px 11px;font-size:11px;" onclick="showScreen('config')">⚙️ Config</button>
+        <button class="btn-orange" style="padding:7px 14px;font-size:12px;" onclick="loadProperties()">↻ Atualizar</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <h2 style="font-weight:800;font-size:21px;margin-bottom:3px;">Selecione o Empreendimento</h2>
+      <p style="color:rgba(255,255,255,0.4);font-size:12px;">Escolha qual missão iniciar ou continuar</p>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="text" id="prop-search" placeholder="🔍 Buscar..." style="flex:1;" oninput="filterProps()"/>
+      <select id="prop-filter" onchange="filterProps()" style="width:150px;">
+        <option value="">Todos os status</option>
+        <option value="mapeamento inicial">Mapeamento</option>
+        <option value="implantação">Implantação</option>
+        <option value="pré-abertura">Pré-abertura</option>
+        <option value="aberto">Aberto</option>
+      </select>
+    </div>
+
+    <div id="prop-loading" style="text-align:center;padding:36px;color:rgba(255,255,255,0.4);">
+      <div class="spinner" style="width:26px;height:26px;margin:0 auto 10px;"></div>
+      <div style="font-size:13px;">Carregando empreendimentos...</div>
+    </div>
+    <div id="prop-empty" style="display:none;text-align:center;padding:36px;">
+      <div style="font-size:38px;margin-bottom:10px;">🏨</div>
+      <div style="color:rgba(255,255,255,0.5);font-size:14px;margin-bottom:14px;">Nenhum empreendimento encontrado</div>
+      <button class="btn-orange" style="padding:9px 22px;font-size:13px;" onclick="addDemo()">+ Demo</button>
+    </div>
+    <div id="prop-list" style="display:flex;flex-direction:column;gap:7px;max-height:420px;overflow-y:auto;padding-right:3px;"></div>
+  </div>
+</div>
+
+<!-- ══════════ TELA JOGO ══════════ -->
+<div id="screen-game" class="screen" style="background:linear-gradient(160deg,#050510,#0F0A28,#050510);flex-direction:row;">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar" style="width:244px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding:14px 0 14px 11px;overflow-y:auto;height:100vh;position:relative;z-index:1;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
+      <button class="btn-ghost" style="padding:4px 9px;font-size:14px;" onclick="backToSplash()">←</button>
+      <div style="width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#F3703A,#FF8C00);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;">X</div>
+      <div><div style="color:#F3703A;font-weight:700;font-size:11px;letter-spacing:1px;">MISSION</div><div style="color:rgba(255,255,255,0.3);font-size:9px;">LAUNCH</div></div>
+    </div>
+    <div id="sb-level" class="card" style="padding:10px 12px;"></div>
+    <div id="sb-streak" class="card" style="padding:9px 12px;"></div>
+    <div id="sb-health" class="card" style="padding:9px 12px;"></div>
+    <div id="sb-countdown"></div>
+    <div id="sb-teamxp" class="card" style="padding:9px 12px;"></div>
+    <div id="sb-dailies" class="card" style="padding:9px 12px;"></div>
+    <div id="sb-skills" class="card" style="padding:9px 12px;display:none;"></div>
+    <div id="sb-badges" class="card" style="padding:9px 12px;display:none;"></div>
+    <div id="sb-sync" class="card" style="padding:9px 12px;"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="game-main" style="flex:1;min-width:0;overflow-y:auto;height:100vh;padding:16px 16px 40px 7px;position:relative;z-index:1;">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px;">
+      <div style="flex:1;">
+        <div style="color:#F3703A;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">Missão Ativa</div>
+        <div id="gc-name" style="font-weight:800;font-size:18px;"></div>
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;">
+        <span id="gc-crises" style="display:none;"></span>
+        <button id="btn-inv" style="background:rgba(243,112,58,0.12);border:1px solid rgba(243,112,58,0.35);border-radius:9px;padding:7px 12px;color:#F3703A;cursor:pointer;font-size:11px;font-weight:700;" onclick="toggleInvestor()">📊 Investidor</button>
+      </div>
+    </div>
+    <div id="gc-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:11px;"></div>
+    <div id="gc-readiness" class="card" style="padding:11px 14px;margin-bottom:14px;"></div>
+    <div style="color:rgba(255,255,255,0.4);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">🚀 Fases da Missão</div>
+    <div id="gc-missions" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- PAINEL INVESTIDOR -->
+  <div id="inv-panel" style="width:330px;flex-shrink:0;height:100vh;overflow-y:auto;padding:16px 12px 40px;border-left:1px solid rgba(255,255,255,0.07);position:relative;z-index:1;display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div><div style="color:#F3703A;font-size:10px;font-weight:700;letter-spacing:2px;">INVESTIDOR</div><div style="font-weight:800;font-size:15px;">Dashboard</div></div>
+      <button class="btn-ghost" style="padding:4px 10px;font-size:14px;" onclick="toggleInvestor()">✕</button>
+    </div>
+    <div id="inv-body"></div>
+  </div>
+</div>
+
+<!-- ══════════ OVERLAYS ══════════ -->
+<div id="ov-crisis" class="overlay">
+  <div style="background:linear-gradient(135deg,#1E0A0A,#2A0F0F);border:2px solid rgba(239,68,68,0.5);border-radius:18px;padding:24px;max-width:390px;width:100%;box-shadow:0 0 50px rgba(239,68,68,0.25);animation:slideIn .3s ease;text-align:center;">
+    <div id="cr-icon" style="font-size:42px;margin-bottom:10px;"></div>
+    <div style="color:#EF4444;font-weight:800;font-size:18px;margin-bottom:6px;">EVENTO DE CRISE!</div>
+    <div id="cr-title" style="font-weight:700;font-size:15px;margin-bottom:6px;"></div>
+    <div id="cr-desc" style="color:rgba(255,255,255,0.5);font-size:13px;margin-bottom:14px;line-height:1.6;"></div>
+    <div id="cr-info" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:8px 14px;margin-bottom:14px;font-size:12px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ghost" style="flex:1;padding:10px;font-size:12px;" onclick="dismissCrisis()">Ignorar (−10% saúde)</button>
+      <button class="btn-orange" id="cr-btn" style="flex:2;padding:10px;font-size:12px;"></button>
+    </div>
+  </div>
+</div>
+
+<div id="ov-vote" class="overlay">
+  <div style="background:linear-gradient(135deg,#0A0E1E,#141828);border:2px solid rgba(243,112,58,0.4);border-radius:18px;padding:24px;max-width:410px;width:100%;box-shadow:0 0 40px rgba(243,112,58,0.2);animation:slideIn .3s ease;text-align:center;">
+    <div style="font-size:30px;margin-bottom:6px;">📊</div>
+    <div style="color:#F3703A;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Decisão do Investidor</div>
+    <div id="vote-q" style="font-weight:700;font-size:15px;margin-bottom:16px;line-height:1.4;"></div>
+    <div id="vote-opts" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+    <button class="btn-orange" id="vote-ok" style="width:100%;padding:12px;font-size:14px;opacity:.4;" disabled onclick="confirmVote()">Confirmar →</button>
+  </div>
+</div>
+
+<div id="ov-victory" style="position:fixed;inset:0;z-index:4000;background:linear-gradient(135deg,#0A0A1A,#1A0A30,#0A1A0A);display:none;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div style="position:relative;z-index:1;max-width:460px;width:100%;">
+    <div style="font-size:60px;margin-bottom:8px;animation:bounce .5s ease infinite alternate;">🚀🌟</div>
+    <div style="color:#F3703A;font-weight:800;font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;">Missão Completa!</div>
+    <div id="vict-title" style="font-weight:900;font-size:26px;line-height:1.2;margin-bottom:16px;"></div>
+    <div id="vict-stats" style="display:flex;justify-content:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;"></div>
+    <div id="vict-badges" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:18px;"></div>
+    <div style="display:flex;gap:9px;justify-content:center;">
+      <button class="btn-ghost" style="padding:11px 22px;font-size:13px;" onclick="backToSplash()">← Voltar</button>
+      <button class="btn-orange" style="padding:11px 26px;font-size:13px;" onclick="resetGame()">🔄 Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" style="position:fixed;bottom:22px;right:22px;z-index:1500;max-width:280px;border-radius:13px;padding:11px 16px;border:2px solid;display:none;align-items:center;gap:9px;"></div>
+<div id="xppop" style="position:fixed;bottom:80px;right:22px;z-index:2000;pointer-events:none;display:none;font-size:21px;font-weight:900;color:#FFD700;text-shadow:0 0 10px rgba(255,215,0,.6);"></div>
+
+<script>
+// ════════════════════════════════
+// DADOS
+// ════════════════════════════════
+const MISSIONS=[
+  {id:1,phase:"D-120",title:"Estratégia & Viabilidade",icon:"🛸",color:"#7C3AED",tasks:[
+    {id:"1-1",dept:"NN",label:"Ficha técnica do empreendimento preenchida",xp:150,critical:true,badge:null},
+    {id:"1-2",dept:"NN",label:"Estudo de viabilidade econômica aprovado",xp:200,critical:true,badge:"📊 Analista Estrelar"},
+    {id:"1-3",dept:"JUR",label:"Contrato de administração assinado",xp:180,critical:true,badge:null},
+    {id:"1-4",dept:"JUR",label:"Due diligence jurídica concluída",xp:120,critical:false,badge:null},
+    {id:"1-5",dept:"FIN",label:"Estrutura societária e fiscal definida",xp:100,critical:false,badge:null},
+    {id:"1-6",dept:"NN",label:"Mapeamento de concorrência local",xp:80,critical:false,badge:null},
+  ]},
+  {id:2,phase:"D-90",title:"Estrutura Legal & Financeira",icon:"⚖️",color:"#0EA5E9",tasks:[
+    {id:"2-1",dept:"JUR",label:"AVCB solicitado ao Corpo de Bombeiros",xp:220,critical:true,badge:"🛡️ Nave Blindada"},
+    {id:"2-2",dept:"JUR",label:"Alvará de funcionamento em andamento",xp:180,critical:true,badge:null},
+    {id:"2-3",dept:"JUR",label:"Licença sanitária requerida",xp:150,critical:true,badge:null},
+    {id:"2-4",dept:"FIN",label:"Conta bancária PJ aberta",xp:100,critical:false,badge:null},
+    {id:"2-5",dept:"FIN",label:"Regime tributário definido",xp:120,critical:false,badge:null},
+    {id:"2-6",dept:"JUR",label:"Constituição/regularização SPE ou CNPJ",xp:90,critical:false,badge:null},
+  ]},
+  {id:3,phase:"D-60",title:"Implantação & Infraestrutura",icon:"🏗️",color:"#F59E0B",tasks:[
+    {id:"3-1",dept:"IMP",label:"Projeto arquitetônico aprovado (padrão Xtay)",xp:200,critical:true,badge:null},
+    {id:"3-2",dept:"IMP",label:"Marcenaria e mobiliário instalados (COMFORT/UPPER)",xp:250,critical:true,badge:"🛋️ Designer Orbital"},
+    {id:"3-3",dept:"IMP",label:"Iluminação 3000K em todas as UHs",xp:150,critical:true,badge:null},
+    {id:"3-4",dept:"IMP",label:"Cortinas blackout instaladas",xp:100,critical:false,badge:null},
+    {id:"3-5",dept:"IMP",label:"Enxoval recebido (Maxlink/Altenburg)",xp:120,critical:false,badge:"🛏️ Mestre do Enxoval"},
+    {id:"3-6",dept:"IMP",label:"Áreas comuns concluídas e aprovadas",xp:130,critical:true,badge:null},
+    {id:"3-7",dept:"IMP",label:"Checklist COMFORT/UPPER 100% conferido",xp:200,critical:true,badge:null},
+  ]},
+  {id:4,phase:"D-45",title:"Tecnologia",icon:"💻",color:"#10B981",tasks:[
+    {id:"4-1",dept:"TI",label:"PMS instalado e configurado",xp:250,critical:true,badge:"🖥️ Sinal no Ar"},
+    {id:"4-2",dept:"TI",label:"Smart locks instaladas e testadas",xp:220,critical:true,badge:null},
+    {id:"4-3",dept:"TI",label:"Wi-Fi ativo em todas as UHs",xp:180,critical:true,badge:null},
+    {id:"4-4",dept:"TI",label:"Smart TVs instaladas e configuradas",xp:150,critical:false,badge:null},
+    {id:"4-5",dept:"TI",label:"CFTV 24h configurado",xp:130,critical:true,badge:null},
+    {id:"4-6",dept:"TI",label:"Check-in online / totem operacional",xp:200,critical:true,badge:"🤖 Autoatendimento Ativo"},
+    {id:"4-7",dept:"TI",label:"Sensores de presença integrados",xp:100,critical:false,badge:null},
+    {id:"4-8",dept:"TI",label:"App do hóspede testado",xp:180,critical:true,badge:null},
+  ]},
+  {id:5,phase:"D-30",title:"Pessoas & Treinamento",icon:"👨‍🚀",color:"#EC4899",tasks:[
+    {id:"5-1",dept:"RH",label:"Gerente da Unidade contratado",xp:300,critical:true,badge:"👨‍✈️ Comandante a Bordo"},
+    {id:"5-2",dept:"RH",label:"Equipe operacional recrutada",xp:200,critical:true,badge:null},
+    {id:"5-3",dept:"RH",label:"Treinamento de PMS concluído",xp:150,critical:true,badge:null},
+    {id:"5-4",dept:"RH",label:"Treinamento Smart Hotel / App",xp:130,critical:false,badge:null},
+    {id:"5-5",dept:"OPS",label:"SOPs distribuídos para a equipe",xp:120,critical:false,badge:null},
+    {id:"5-6",dept:"RH",label:"Uniformes e EPIs entregues",xp:80,critical:false,badge:null},
+    {id:"5-7",dept:"RH",label:"Admissões e e-SOCIAL em dia",xp:100,critical:true,badge:null},
+  ]},
+  {id:6,phase:"D-30",title:"Comercial & Marketing",icon:"📡",color:"#F3703A",tasks:[
+    {id:"6-1",dept:"MKT",label:"Perfil nas OTAs criado (Booking, Expedia, Decolar)",xp:200,critical:true,badge:"🌐 Visível no Universo"},
+    {id:"6-2",dept:"MKT",label:"Site oficial publicado",xp:180,critical:true,badge:null},
+    {id:"6-3",dept:"REV",label:"Estratégia tarifária definida",xp:220,critical:true,badge:"💰 Revenue Master"},
+    {id:"6-4",dept:"MKT",label:"Plano de mídia paga ativado",xp:150,critical:false,badge:null},
+    {id:"6-5",dept:"MKT",label:"Redes sociais ativas",xp:100,critical:false,badge:null},
+    {id:"6-6",dept:"REV",label:"Mínimo 5 canais de venda ativos",xp:200,critical:true,badge:"📊 5 Canais Ativos"},
+    {id:"6-7",dept:"MKT",label:"Brain do empreendimento preenchido",xp:130,critical:false,badge:"🧠 Brain Completo"},
+  ]},
+  {id:7,phase:"D-7/D+0",title:"Abertura & Pós-Operação",icon:"🚀",color:"#EF4444",tasks:[
+    {id:"7-1",dept:"OPS",label:"Mock check-in realizado",xp:200,critical:true,badge:null},
+    {id:"7-2",dept:"OPS",label:"Soft opening executado",xp:300,critical:true,badge:"🎉 Portas Abertas!"},
+    {id:"7-3",dept:"OPS",label:"AVCB recebido e afixado",xp:250,critical:true,badge:"✅ AVCB Garantido"},
+    {id:"7-4",dept:"OPS",label:"OCC ≥ 40% no primeiro mês",xp:400,critical:true,badge:"📈 Decolagem Confirmada"},
+    {id:"7-5",dept:"REV",label:"NPS inicial ≥ 50 coletado",xp:300,critical:true,badge:"⭐ NPS 50+"},
+    {id:"7-6",dept:"OPS",label:"Todos os sistemas 100% operacionais",xp:250,critical:true,badge:null},
+    {id:"7-7",dept:"OPS",label:"Relatório D+30 enviado ao investidor",xp:200,critical:false,badge:"📋 Missão Documentada"},
+  ]},
+];
+
+const DEPT={NN:{bg:"rgba(124,58,237,.15)",text:"#A78BFA",label:"Novos Negócios"},JUR:{bg:"rgba(14,165,233,.15)",text:"#38BDF8",label:"Jurídico"},IMP:{bg:"rgba(245,158,11,.15)",text:"#FCD34D",label:"Implantação"},TI:{bg:"rgba(16,185,129,.15)",text:"#34D399",label:"Tecnologia"},RH:{bg:"rgba(236,72,153,.15)",text:"#F472B6",label:"RH"},OPS:{bg:"rgba(239,68,68,.15)",text:"#FCA5A5",label:"Operações"},MKT:{bg:"rgba(243,112,58,.15)",text:"#FB923C",label:"Marketing"},REV:{bg:"rgba(20,184,166,.15)",text:"#2DD4BF",label:"Revenue"},FIN:{bg:"rgba(99,102,241,.15)",text:"#A5B4FC",label:"Financeiro"}};
+
+const SKILLS={TI:{name:"Especialista TI",icon:"💻",bonus:.25,desc:"+25% XP em TI",dept:"TI"},RH:{name:"Expert em Pessoas",icon:"👥",bonus:.25,desc:"+25% XP em RH",dept:"RH"},REV:{name:"Revenue Wizard",icon:"💰",bonus:.25,desc:"+25% XP em REV",dept:"REV"},JUR:{name:"Mestre Jurídico",icon:"⚖️",bonus:.25,desc:"+25% XP em JUR",dept:"JUR"},IMP:{name:"Arquiteto Orbital",icon:"🏗️",bonus:.25,desc:"+25% XP em IMP",dept:"IMP"},MKT:{name:"Mestre do Marketing",icon:"📡",bonus:.25,desc:"+25% XP em MKT",dept:"MKT"}};
+
+const LEVELS=[{level:1,title:"Recruta",minXP:0,icon:"🌱"},{level:2,title:"Técnico",minXP:500,icon:"⚙️"},{level:3,title:"Especialista",minXP:1200,icon:"🔧"},{level:4,title:"Sênior",minXP:2500,icon:"🎯"},{level:5,title:"Gerente de Missão",minXP:4000,icon:"🏅"},{level:6,title:"Diretor Estelar",minXP:6000,icon:"🚀"},{level:7,title:"Comandante Supremo",minXP:9000,icon:"⭐"}];
+
+const CRISIS=[{id:"c1",title:"Atraso no enxoval!",desc:"Fornecedor com problema logístico.",xp:300,dept:"IMP",icon:"🚨"},{id:"c2",title:"AVCB exige visita extra!",desc:"Bombeiros solicitaram adequação.",xp:350,dept:"JUR",icon:"🔥"},{id:"c3",title:"Falha no PMS!",desc:"Integração com channel manager instável.",xp:280,dept:"TI",icon:"💥"},{id:"c4",title:"Obra com atraso crítico!",desc:"Marcenaria atrasou 10 dias.",xp:320,dept:"IMP",icon:"⚠️"},{id:"c5",title:"OTA rejeitou as fotos!",desc:"Booking.com recusou imagens.",xp:250,dept:"MKT",icon:"📸"},{id:"c6",title:"Colaborador chave saiu!",desc:"Gerente pediu demissão.",xp:400,dept:"RH",icon:"🏃"},{id:"c7",title:"Vazamento hidráulico!",desc:"Obra emergencial necessária.",xp:380,dept:"IMP",icon:"💧"},{id:"c8",title:"Smart lock incompatível!",desc:"Fechaduras não integram com PMS.",xp:300,dept:"TI",icon:"🔐"}];
+
+const DAILY_POOL=[{id:"d1",label:"Complete 2 tarefas de TI",dept:"TI",count:2,xp:150,icon:"💻"},{id:"d2",label:"Complete 1 tarefa crítica",critical:true,count:1,xp:200,icon:"⚠️"},{id:"d3",label:"Complete 3 tarefas hoje",count:3,xp:180,icon:"✅"},{id:"d4",label:"Complete 2 tarefas de RH",dept:"RH",count:2,xp:150,icon:"👥"},{id:"d5",label:"Complete 1 tarefa jurídica",dept:"JUR",count:1,xp:120,icon:"⚖️"}];
+
+const VOTES=[{id:"v1",q:"Qual padrão de acabamento para as UHs?",opts:["COMFORT (R$74.476/apto)","UPPER (R$81.037/apto)"],phase:2},{id:"v2",q:"Estratégia de precificação inicial?",opts:["Penetração agressiva (-15%)","Paridade de mercado","Premium (+10%)"],phase:5},{id:"v3",q:"Foco de marketing no lançamento?",opts:["Performance (Meta/Google Ads)","Parcerias B2B","Influenciadores locais"],phase:6}];
+
+// ════════════════════════════════
+// ESTADO
+// ════════════════════════════════
+let SB=null, DEMO=false, PROPS=[], PROP=null, G={};
+let EXPANDED=new Set(), CRISIS_NOW=null, VOTE_NOW=null, VOTE_SEL=null;
+let allTasks=MISSIONS.flatMap(m=>m.tasks);
+let _toastT=null,_xpT=null,_pollT=null;
+let INV_OPEN=false;
+
+// ════════════════════════════════
+// ESTRELAS
+// ════════════════════════════════
+(()=>{const c=document.getElementById('stars'),ctx=c.getContext('2d');let pts=[],t=0;function r(){c.width=innerWidth;c.height=innerHeight;}function init(){pts=Array.from({length:70},(_,i)=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.2+.3,op:Math.random()*.5+.1,spd:Math.random()*.015+.005,ph:Math.random()*Math.PI*2}));}function draw(){ctx.clearRect(0,0,c.width,c.height);t+=.02;pts.forEach(p=>{const o=p.op*(.5+.5*Math.sin(t*p.spd*20+p.ph));ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${o})`;ctx.fill();});requestAnimationFrame(draw);}r();init();draw();window.addEventListener('resize',()=>{r();init();});})();
+
+// ════════════════════════════════
+// NAVEGAÇÃO
+// ════════════════════════════════
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='none';});const el=document.getElementById('screen-'+id);if(el){el.style.display='flex';el.classList.add('active');}}
+function backToSplash(){if(_pollT)clearInterval(_pollT);showScreen('splash');}
+
+// ════════════════════════════════
+// SYNC INDICATOR
+// ════════════════════════════════
+function sync(state,label){
+  const dot=document.getElementById('sync-dot');
+  document.getElementById('sync-label').textContent=label;
+  if(state==='ok')dot.style.background='#10B981';
+  else if(state==='sync'){dot.style.background='#F59E0B';dot.style.animation='pulse 1s infinite';}
+  else{dot.style.background='#EF4444';dot.style.animation='';}
+  if(state!=='sync')dot.style.animation='';
+}
+
+// ════════════════════════════════
+// SUPABASE
+// ════════════════════════════════
+async function sbReq(path,method='GET',body=null,extra={}){
+  const r=await fetch(SB.url+path,{method,headers:{'Content-Type':'application/json','apikey':SB.key,'Authorization':'Bearer '+SB.key,...extra},body:body?JSON.stringify(body):null});
+  if(!r.ok){const t=await r.text();throw new Error(t);}
+  return method==='DELETE'?null:r.json();
+}
+
+async function connectSupabase(){
+  const url=document.getElementById('sb-url').value.trim();
+  const key=document.getElementById('sb-key').value.trim();
+  const err=document.getElementById('cfg-error');
+  const btn=document.getElementById('btn-connect');
+  if(!url||!key){err.style.display='block';err.textContent='Preencha URL e Anon Key.';return;}
+  btn.innerHTML='<span class="spinner"></span> Conectando...';err.style.display='none';
+  try{
+    const r=await fetch(url+'/rest/v1/projetos?select=id&limit=1',{headers:{'apikey':key,'Authorization':'Bearer '+key}});
+    if(!r.ok)throw new Error('Credenciais inválidas — verifique URL e Anon Key');
+    SB={url,key};DEMO=false;
+    localStorage.setItem('xtay_url',url);localStorage.setItem('xtay_key',key);
+    sync('ok','Supabase conectado');
+    showScreen('splash');loadProperties();
+  }catch(e){
+    err.style.display='block';err.textContent='❌ '+e.message;
+    btn.textContent='Conectar e Entrar →';
+  }
+}
+
+function useDemo(){DEMO=true;SB=null;sync('ok','Modo Demo');showScreen('splash');loadDemoProps();}
+
+// ════════════════════════════════
+// EMPREENDIMENTOS
+// ════════════════════════════════
+async function loadProperties(){
+  if(DEMO){loadDemoProps();return;}
+  document.getElementById('prop-loading').style.display='block';
+  document.getElementById('prop-list').innerHTML='';
+  document.getElementById('prop-empty').style.display='none';
+  try{
+    const data=await sbReq('/rest/v1/projetos?select=*&order=nome');
+    PROPS=data;renderPropList();
+  }catch(e){console.warn(e);loadDemoProps();}
+  document.getElementById('prop-loading').style.display='none';
+}
+
+function loadDemoProps(){
+  PROPS=[
+    {id:'demo-1',nome:'Alto do Ipiranga by Xtay',status:'implantação',padrao:'COMFORT',responsavel:'Eduardo Volaco',data_inaug:'2026-06-16'},
+    {id:'demo-2',nome:'Xtay Vila Madalena',status:'mapeamento inicial',padrao:'UPPER',responsavel:'Guilherme Moscato',data_inaug:null},
+    {id:'demo-3',nome:'Xtay Moema Gardens',status:'pré-abertura',padrao:'COMFORT',responsavel:'Anderson Miranda',data_inaug:'2026-08-01'},
+  ];
+  document.getElementById('prop-loading').style.display='none';
+  renderPropList();
+}
+
+function renderPropList(){
+  const q=(document.getElementById('prop-search').value||'').toLowerCase();
+  const st=document.getElementById('prop-filter').value||'';
+  const filtered=PROPS.filter(p=>p.nome.toLowerCase().includes(q)&&(!st||p.status===st));
+  const list=document.getElementById('prop-list');
+  const empty=document.getElementById('prop-empty');
+  if(!filtered.length){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  const sColors={'mapeamento inicial':'#7C3AED','implantação':'#F59E0B','pré-abertura':'#0EA5E9','aberto':'#10B981'};
+  list.innerHTML=filtered.map(p=>{
+    const clr=sColors[p.status]||'#F3703A';
+    const saved=localStorage.getItem('xtay_g_'+p.id);
+    const prog=saved?JSON.parse(saved):{};
+    const pct=prog.completed?Math.round(prog.completed.length/allTasks.length*100):0;
+    const xp=prog.xp||0;
+    return `<div onclick="openGame('${p.id}')" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);border-radius:13px;padding:13px 16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:13px;" onmouseover="this.style.borderColor='rgba(243,112,58,0.4)';this.style.background='rgba(243,112,58,0.04)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.09)';this.style.background='rgba(255,255,255,0.04)'">
+      <div style="width:42px;height:42px;border-radius:11px;background:${clr}18;border:1px solid ${clr}33;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">🏨</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px;">${p.nome}</div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <span style="background:${clr}18;color:${clr};border-radius:99px;padding:2px 8px;font-size:10px;font-weight:700;">${p.status||'mapeamento'}</span>
+          <span style="color:rgba(255,255,255,0.3);font-size:10px;">${p.padrao||'COMFORT'}</span>
+          <span style="color:rgba(255,255,255,0.25);font-size:10px;">·</span>
+          <span style="color:rgba(255,255,255,0.3);font-size:10px;">${p.responsavel||'—'}</span>
+        </div>
+        ${pct>0?`<div style="margin-top:6px;display:flex;align-items:center;gap:7px;">
+          <div style="flex:1;background:rgba(255,255,255,0.08);border-radius:99px;height:3px;"><div style="background:#F3703A;width:${pct}%;height:100%;border-radius:99px;"></div></div>
+          <span style="font-size:9px;color:rgba(255,255,255,0.35);">${pct}% · ${xp.toLocaleString('pt-BR')} XP</span>
+        </div>`:''}
+      </div>
+      <div style="color:rgba(255,255,255,0.2);font-size:17px;">›</div>
+    </div>`;
+  }).join('');
+}
+
+function filterProps(){renderPropList();}
+function addDemo(){PROPS.push({id:'demo-'+Date.now(),nome:'Novo Empreendimento',status:'mapeamento inicial',padrao:'COMFORT',responsavel:'—'});renderPropList();}
+
+// ════════════════════════════════
+// ESTADO DO JOGO
+// ════════════════════════════════
+async function loadGameState(pid){
+  // 1. Tenta Supabase
+  if(!DEMO&&SB){
+    try{
+      const d=await sbReq(`/rest/v1/gamification?projeto_id=eq.${pid}&select=*`);
+      if(d&&d.length){
+        const r=d[0];
+        return{completed:new Set(JSON.parse(r.completed_tasks||'[]')),xp:r.xp_total||0,badges:JSON.parse(r.badges||'[]'),streak:r.streak||0,health:r.health||100,skillUnlocks:JSON.parse(r.skill_unlocks||'[]'),votes:JSON.parse(r.votes||'{}'),resolvedCrises:new Set(JSON.parse(r.resolved_crises||'[]')),dailies:JSON.parse(r.dailies||'[]'),dailyProgress:JSON.parse(r.daily_progress||'{}')};
+      }
+    }catch(e){console.warn('SB load:',e);}
+  }
+  // 2. LocalStorage
+  const s=localStorage.getItem('xtay_g_'+pid);
+  if(s){const r=JSON.parse(s);return{completed:new Set(r.completed||[]),xp:r.xp||0,badges:r.badges||[],streak:r.streak||0,health:r.health||100,skillUnlocks:r.skillUnlocks||[],votes:r.votes||{},resolvedCrises:new Set(r.resolvedCrises||[]),dailies:r.dailies||[],dailyProgress:r.dailyProgress||{}};}
+  // 3. Novo
+  const pool=[...DAILY_POOL].sort(()=>Math.random()-.5);
+  return{completed:new Set(),xp:0,badges:[],streak:0,health:100,skillUnlocks:[],votes:{},resolvedCrises:new Set(),dailies:pool.slice(0,3),dailyProgress:{}};
+}
+
+async function saveGameState(){
+  if(!PROP)return;
+  const s={completed:[...G.completed],xp:G.xp,badges:G.badges,streak:G.streak,health:G.health,skillUnlocks:G.skillUnlocks,votes:G.votes,resolvedCrises:[...G.resolvedCrises],dailies:G.dailies,dailyProgress:G.dailyProgress};
+  // Sempre salva local
+  localStorage.setItem('xtay_g_'+PROP.id,JSON.stringify(s));
+  // Supabase
+  if(!DEMO&&SB){
+    sync('sync','Salvando...');
+    try{
+      const row={projeto_id:PROP.id,completed_tasks:JSON.stringify(s.completed),xp_total:s.xp,badges:JSON.stringify(s.badges),streak:s.streak,health:s.health,skill_unlocks:JSON.stringify(s.skillUnlocks),votes:JSON.stringify(s.votes),resolved_crises:JSON.stringify(s.resolvedCrises),dailies:JSON.stringify(s.dailies),daily_progress:JSON.stringify(s.dailyProgress),updated_at:new Date().toISOString()};
+      await sbReq('/rest/v1/gamification','POST',row,{'Prefer':'resolution=merge-duplicates,return=minimal'});
+      // Espelha tarefas na tabela tarefas para o assistente ler
+      await syncTasksToAssistant(s.completed);
+      sync('ok','Sincronizado ✓');
+    }catch(e){console.warn('SB save:',e);sync('error','Erro ao salvar');}
+  }
+}
+
+async function syncTasksToAssistant(completedArr){
+  // Grava cada tarefa concluída na tabela tarefas para o assistente ver
+  for(const tid of completedArr){
+    const task=allTasks.find(t=>t.id===tid);
+    if(!task)continue;
+    try{
+      await sbReq('/rest/v1/tarefas','POST',{projeto_id:PROP.id,game_task_id:tid,dept:task.dept,label:task.label,status:'complete',xp_earned:task.xp,source:'game',completed_at:new Date().toISOString()},{'Prefer':'resolution=merge-duplicates,return=minimal'});
+    }catch(e){}
+  }
+}
+
+async function pullFromAssistant(){
+  if(DEMO||!SB||!PROP){toast('Modo demo: sem conexão ao Assistente','error');return;}
+  sync('sync','Puxando do Assistente...');
+  try{
+    // Lê tarefas completas no assistente para este projeto
+    const rows=await sbReq(`/rest/v1/tarefas?projeto_id=eq.${PROP.id}&status=eq.complete&select=*`);
+    if(!rows||!rows.length){sync('ok','Sem novidades no Assistente');return;}
+    let changed=0;
+    rows.forEach(r=>{
+      const tid=r.game_task_id;
+      if(tid&&!G.completed.has(tid)){
+        const task=allTasks.find(t=>t.id===tid);
+        if(task){G.completed.add(tid);G.xp+=task.xp;changed++;}
+      }
+    });
+    if(changed){renderAll();toast(`${changed} tarefa${changed>1?'s':''} sincronizada${changed>1?'s':''} do Assistente! ✅`,'daily');}
+    else toast('Tudo já atualizado ✓','daily');
+    sync('ok','Sincronizado ✓');
+  }catch(e){sync('error','Erro no pull');console.warn(e);}
+}
+
+// ════════════════════════════════
+// ABRIR JOGO
+// ════════════════════════════════
+async function openGame(pid){
+  PROP=PROPS.find(p=>p.id===pid);
+  if(!PROP)return;
+  sync('sync','Carregando missão...');
+  G=await loadGameState(pid);
+  EXPANDED=new Set();INV_OPEN=false;
+  showScreen('game');
+  renderAll();
+  sync('ok',DEMO?'Modo Demo':'Sincronizado ✓');
+  // Polling a cada 30s para receber atualizações do assistente
+  if(_pollT)clearInterval(_pollT);
+  if(!DEMO&&SB) _pollT=setInterval(()=>silentPull(),30000);
+}
+
+async function silentPull(){
+  if(!PROP||DEMO||!SB)return;
+  try{
+    const rows=await sbReq(`/rest/v1/tarefas?projeto_id=eq.${PROP.id}&status=eq.complete&select=game_task_id`);
+    if(!rows)return;
+    let changed=0;
+    rows.forEach(r=>{
+      if(r.game_task_id&&!G.completed.has(r.game_task_id)){
+        const task=allTasks.find(t=>t.id===r.game_task_id);
+        if(task){G.completed.add(r.game_task_id);G.xp+=task.xp;changed++;}
+      }
+    });
+    if(changed){renderAll();toast(`Assistente atualizou ${changed} tarefa${changed>1?'s':''}! 🔄`,'daily');}
+  }catch(e){}
+}
+
+// ════════════════════════════════
+// HELPERS
+// ════════════════════════════════
+function getLevel(xp){let c=LEVELS[0],n=LEVELS[1];for(let i=LEVELS.length-1;i>=0;i--){if(xp>=LEVELS[i].minXP){c=LEVELS[i];n=LEVELS[i+1]||null;break;}}return{c,n};}
+function pct(){return Math.round(G.completed.size/allTasks.length*100);}
+function teamXP(){return Math.round(G.xp*1.4);}
+function phaseId(){for(const m of MISSIONS){if(!m.tasks.every(t=>G.completed.has(t.id)))return m.id;}return 7;}
+
+// ════════════════════════════════
+// RENDER
+// ════════════════════════════════
+function renderAll(){renderSB();renderHeader();renderStats();renderReadiness();renderMissions();if(INV_OPEN)renderInvestor();renderSyncCard();}
+
+function renderSB(){renderLevel();renderStreak();renderHealth();renderCountdown();renderTeamXP();renderDailies();renderSkillsSB();renderBadgesSB();}
+
+function renderLevel(){
+  const{c,n}=getLevel(G.xp);const prog=n?((G.xp-c.minXP)/(n.minXP-c.minXP))*100:100;
+  document.getElementById('sb-level').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#F3703A;font-weight:700;font-size:12px;">${c.icon} ${c.title}</span><span style="color:rgba(255,255,255,.25);font-size:10px;">Nv.${c.level}</span></div>
+  <div style="background:rgba(255,255,255,.08);border-radius:99px;height:5px;overflow:hidden;"><div style="background:linear-gradient(90deg,#F3703A,#FFB347);width:${prog}%;height:100%;border-radius:99px;transition:width .6s;box-shadow:0 0 5px #F3703A;"></div></div>
+  <div style="display:flex;justify-content:space-between;margin-top:3px;"><span style="color:rgba(255,255,255,.25);font-size:10px;">${G.xp.toLocaleString('pt-BR')} XP</span>${n?`<span style="color:rgba(255,255,255,.25);font-size:10px;">→ ${n.icon} ${n.title}</span>`:''}</div>`;
+}
+
+function renderStreak(){
+  const b=G.streak>=7?'+30%':G.streak>=3?'+15%':'';
+  document.getElementById('sb-streak').innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:19px;">🔥</span><div style="flex:1;"><div style="color:${G.streak>=3?'#FF6B00':'rgba(255,255,255,.9)'};font-weight:700;font-size:15px;">${G.streak} dias</div><div style="color:rgba(255,255,255,.4);font-size:10px;">${G.streak===0?'Comece hoje!':G.streak<3?'Mantenha o ritmo':G.streak<7?'Ótimo streak!':'Lendário! 🌟'}</div></div>${b?`<span style="background:rgba(255,107,0,.15);color:#F3703A;border-radius:99px;padding:2px 7px;font-size:9px;font-weight:700;">${b} XP</span>`:''}</div>`;
+}
+
+function renderHealth(){
+  const c=G.health>60?'#10B981':G.health>30?'#F59E0B':'#EF4444';
+  const l=G.health>60?'Saudável':G.health>30?'Em Risco':'CRÍTICO';
+  const h=G.health>60?'❤️❤️❤️':G.health>30?'❤️❤️🖤':'❤️🖤🖤';
+  document.getElementById('sb-health').innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:11px;">${h}</span><div style="flex:1;"><div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span style="font-size:10px;color:rgba(255,255,255,.4);">Saúde</span><span style="font-size:10px;color:${c};font-weight:700;">${l}</span></div><div style="background:rgba(255,255,255,.08);border-radius:99px;height:4px;"><div style="background:${c};width:${G.health}%;height:100%;border-radius:99px;transition:all .8s;"></div></div></div></div>`;
+}
+
+function renderCountdown(){
+  const el=document.getElementById('sb-countdown');
+  if(!PROP?.data_inaug){el.innerHTML='';return;}
+  const ms=new Date(PROP.data_inaug)-new Date();
+  if(ms<=0){el.innerHTML=`<div class="card" style="padding:9px 12px;background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);font-size:12px;">⏰ <span style="color:#EF4444;font-weight:700;">Inauguração atrasada!</span></div>`;return;}
+  const d=Math.floor(ms/86400000),h=Math.floor((ms%86400000)/3600000);
+  const urg=d<15;const c=urg?'#F59E0B':'#F3703A';
+  el.innerHTML=`<div class="card" style="padding:9px 12px;background:rgba(243,112,58,0.1);border-color:rgba(243,112,58,0.3);"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:16px;">${urg?'⚡':'🚀'}</span><div><div style="font-size:10px;color:rgba(255,255,255,.4);">Inauguração em</div><div style="color:${c};font-weight:800;font-size:14px;">${d}d ${h}h</div></div>${urg?`<span style="background:rgba(245,158,11,.2);color:#F59E0B;border-radius:99px;padding:2px 6px;font-size:9px;font-weight:700;margin-left:auto;">URGENTE</span>`:''}</div></div>`;
+}
+
+function renderTeamXP(){
+  const txp=teamXP();const prog=Math.min((txp/15000)*100,100);
+  document.getElementById('sb-teamxp').innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:rgba(255,255,255,.4);font-size:10px;">XP da Equipe</span><span style="color:#0EA5E9;font-weight:700;font-size:11px;">${txp.toLocaleString('pt-BR')}</span></div><div style="background:rgba(255,255,255,.08);border-radius:99px;height:4px;"><div style="background:#0EA5E9;width:${prog}%;height:100%;border-radius:99px;transition:width .6s;"></div></div><div style="color:rgba(255,255,255,.25);font-size:9px;margin-top:3px;">Meta: 15.000 XP</div>`;
+}
+
+function renderDailies(){
+  document.getElementById('sb-dailies').innerHTML=`<div style="color:rgba(255,255,255,.4);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;">🎯 Missões do Dia</div>`+G.dailies.map(d=>{const done=G.dailyProgress[d.id]||false;return `<div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;opacity:${done?.5:1};"><span style="font-size:12px;flex-shrink:0;">${done?'✅':d.icon}</span><div style="flex:1;"><div style="font-size:11px;color:${done?'rgba(255,255,255,.28)':'rgba(255,255,255,.88)'};text-decoration:${done?'line-through':'none'}">${d.label}</div><span style="font-size:9px;color:#FFD700;">+${d.xp} XP</span></div></div>`;}).join('');
+}
+
+function renderSkillsSB(){
+  const el=document.getElementById('sb-skills');
+  if(!G.skillUnlocks.length){el.style.display='none';return;}
+  el.style.display='block';
+  el.innerHTML=`<div style="color:rgba(255,255,255,.4);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">🌳 Habilidades</div>`+G.skillUnlocks.map(sk=>`<div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;"><span>${sk.icon}</span><div><div style="font-size:11px;color:#F3703A;font-weight:700;">${sk.name}</div><div style="font-size:9px;color:rgba(255,255,255,.38);">${sk.desc}</div></div></div>`).join('');
+}
+
+function renderBadgesSB(){
+  const el=document.getElementById('sb-badges');
+  if(!G.badges.length){el.style.display='none';return;}
+  el.style.display='block';
+  el.innerHTML=`<div style="color:rgba(255,255,255,.4);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">🏆 Conquistas (${G.badges.length})</div><div style="display:flex;flex-wrap:wrap;gap:4px;">${G.badges.map(b=>`<span style="background:rgba(255,215,0,.12);color:#FFD700;border:1px solid rgba(255,215,0,.2);border-radius:99px;padding:2px 7px;font-size:9px;font-weight:700;">${b}</span>`).join('')}</div>`;
+}
+
+function renderSyncCard(){
+  document.getElementById('sb-sync').innerHTML=`
+    <div style="color:rgba(255,255,255,.4);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">🔄 Sincronização</div>
+    <div style="font-size:11px;color:rgba(255,255,255,.65);margin-bottom:2px;">${DEMO?'🎮 Modo Demo':'🗄️ Supabase ativo'}</div>
+    <div style="font-size:10px;color:rgba(255,255,255,.35);margin-bottom:7px;">${DEMO?'Dados apenas locais':'Jogo ⟷ Supabase ⟷ Assistente'}</div>
+    <button onclick="pullFromAssistant()" style="width:100%;background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.3);border-radius:8px;padding:6px 10px;color:#38BDF8;font-size:10px;font-weight:700;cursor:pointer;font-family:'Poppins',sans-serif;">↙ Puxar do Assistente agora</button>`;
+}
+
+function renderHeader(){
+  document.getElementById('gc-name').textContent=PROP?.nome||'';
+  const el=document.getElementById('gc-crises');
+  if(G.resolvedCrises.size>0){el.style.display='inline-block';el.innerHTML=`<span style="background:rgba(16,185,129,.12);color:#10B981;border-radius:99px;padding:2px 9px;font-size:10px;font-weight:700;">🛠️ ${G.resolvedCrises.size} crise${G.resolvedCrises.size>1?'s':''} resolvida${G.resolvedCrises.size>1?'s':''}</span>`;}
+  else el.style.display='none';
+}
+
+function renderStats(){
+  document.getElementById('gc-stats').innerHTML=[{l:"XP",v:G.xp.toLocaleString('pt-BR'),i:"⚡",c:"#FFD700"},{l:"Tarefas",v:`${G.completed.size}/${allTasks.length}`,i:"✅",c:"#10B981"},{l:"Prontidão",v:`${pct()}%`,i:"🚀",c:"#F3703A"},{l:"Conquistas",v:G.badges.length,i:"🏆",c:"#FFD700"}].map(s=>`<div class="card" style="padding:8px 10px;text-align:center;"><div style="font-size:15px;">${s.i}</div><div style="color:${s.c};font-weight:800;font-size:14px;">${s.v}</div><div style="color:rgba(255,255,255,.25);font-size:10px;">${s.l}</div></div>`).join('');
+}
+
+function renderReadiness(){
+  const p=pct();const ph=MISSIONS.find(m=>m.id===phaseId());const hc=G.health>60?'#10B981':G.health>30?'#F59E0B':'#EF4444';
+  document.getElementById('gc-readiness').innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:rgba(255,255,255,.4);font-size:11px;">Prontidão para Lançamento</span><span style="color:#F3703A;font-weight:700;font-size:12px;">${p}%</span></div>
+  <div style="background:rgba(255,255,255,.07);border-radius:99px;height:9px;overflow:hidden;"><div style="background:linear-gradient(90deg,#F3703A,#FFB347);width:${p}%;height:100%;border-radius:99px;transition:width .8s;box-shadow:0 0 8px #F3703A;"></div></div>
+  <div style="display:flex;justify-content:space-between;margin-top:4px;"><span style="color:rgba(255,255,255,.25);font-size:10px;">Fase: <span style="color:#F3703A;">${ph?ph.phase:''}</span></span><span style="color:rgba(255,255,255,.25);font-size:10px;">Saúde: <span style="color:${hc};">${G.health}%</span></span></div>`;
+}
+
+function renderMissions(){
+  const pid=phaseId();
+  const p3p=MISSIONS[2].tasks.filter(t=>G.completed.has(t.id)).length/MISSIONS[2].tasks.length;
+  document.getElementById('gc-missions').innerHTML=MISSIONS.map(m=>{
+    const lk=m.id>pid+1,cl=m.id===4&&p3p<0.5,locked=lk||cl;
+    const dn=m.tasks.filter(t=>G.completed.has(t.id)).length;
+    const dxp=m.tasks.filter(t=>G.completed.has(t.id)).reduce((s,t)=>s+t.xp,0);
+    const txp=m.tasks.reduce((s,t)=>s+t.xp,0);
+    const mp=Math.round(dn/m.tasks.length*100);
+    const isDone=dn===m.tasks.length,isAct=m.id===pid,exp=EXPANDED.has(m.id);
+    const rows=!locked&&exp?m.tasks.map((task,i)=>{
+      const done=G.completed.has(task.id);
+      const sk=G.skillUnlocks.find(s=>s.dept===task.dept);
+      const skB=sk?Math.round(task.xp*sk.bonus):0;
+      const strB=G.streak>=7?.30:G.streak>=3?.15:0;
+      const tot=task.xp+skB+Math.round(task.xp*strB);
+      const d=DEPT[task.dept]||{bg:'rgba(255,255,255,.05)',text:'#fff',label:task.dept};
+      return `<div onclick="doTask('${task.id}',${tot})" style="padding:9px 15px;display:flex;align-items:center;gap:10px;border-bottom:${i<m.tasks.length-1?'1px solid rgba(255,255,255,.05)':'none'};cursor:pointer;background:${done?'rgba(16,185,129,.05)':'transparent'};transition:background .15s;user-select:none;" onmouseover="this.style.background='${done?'rgba(16,185,129,.07)':'rgba(255,255,255,.03)'}'" onmouseout="this.style.background='${done?'rgba(16,185,129,.05)':'transparent'}'">
+        <div style="width:19px;height:19px;border-radius:5px;flex-shrink:0;border:2px solid ${done?'#10B981':'rgba(255,255,255,.18)'};background:${done?'#10B981':'transparent'};display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;transition:all .15s;">${done?'✓':''}</div>
+        <div style="flex:1;">
+          <div style="color:${done?'rgba(255,255,255,.28)':'rgba(255,255,255,.88)'};font-size:12px;text-decoration:${done?'line-through':'none'};">${task.critical&&!done?'<span style="color:#EF4444;margin-right:3px;font-size:9px;">⚠</span>':''}${task.label}</div>
+          <div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;">
+            <span style="background:${d.bg};color:${d.text};border-radius:99px;padding:1px 5px;font-size:9px;font-weight:700;">${d.label}</span>
+            ${task.badge?`<span style="color:#FFD700;font-size:9px;">🏆 ${task.badge}</span>`:''}
+            ${skB>0?`<span style="color:#F3703A;font-size:9px;">+${skB} skill</span>`:''}
+            ${strB>0?`<span style="color:#FF6B00;font-size:9px;">🔥</span>`:''}
+          </div>
+        </div>
+        <span style="color:${done?'rgba(255,255,255,.22)':'#FFD700'};font-weight:700;font-size:11px;white-space:nowrap;">+${tot}</span>
+      </div>`;
+    }).join(''):'';
+    return `<div style="background:${isDone?'rgba(16,185,129,.07)':isAct?'rgba(243,112,58,.05)':'rgba(255,255,255,.04)'};border:1px solid ${isDone?'rgba(16,185,129,.3)':isAct?'rgba(243,112,58,.35)':'rgba(255,255,255,.09)'};border-radius:13px;overflow:hidden;opacity:${locked?.4:1};transition:all .3s;">
+      <div onclick="${locked?'':'toggleM('+m.id+')'}" style="padding:11px 15px;cursor:${locked?'not-allowed':'pointer'};display:flex;align-items:center;gap:10px;" ${!locked?`onmouseover="this.style.background='rgba(255,255,255,.02)'" onmouseout="this.style.background='transparent'"`:''}>
+        <div style="width:38px;height:38px;border-radius:10px;flex-shrink:0;background:${m.color}18;border:1px solid ${m.color}33;display:flex;align-items:center;justify-content:center;font-size:17px;">${lk?'🔒':cl?'🤝':isDone?'✅':m.icon}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;gap:4px;align-items:center;margin-bottom:2px;flex-wrap:wrap;">
+            <span style="color:${m.color};font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">${m.phase}</span>
+            ${isAct?'<span style="background:rgba(243,112,58,.12);color:#F3703A;border-radius:99px;padding:1px 6px;font-size:9px;font-weight:700;">ATUAL</span>':''}
+            ${isDone?'<span style="background:rgba(16,185,129,.15);color:#10B981;border-radius:99px;padding:1px 6px;font-size:9px;font-weight:700;">✓ CONCLUÍDA</span>':''}
+            ${cl?'<span style="background:rgba(99,102,241,.15);color:#A78BFA;border-radius:99px;padding:1px 6px;font-size:9px;font-weight:700;">🤝 Aguarda IMP 50%</span>':''}
+          </div>
+          <div style="color:rgba(255,255,255,.9);font-weight:700;font-size:13px;">${m.title}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+            <div style="flex:1;background:rgba(255,255,255,.08);border-radius:99px;height:3px;"><div style="background:linear-gradient(90deg,${m.color},${m.color}88);width:${mp}%;height:100%;border-radius:99px;transition:width .5s;"></div></div>
+            <span style="color:rgba(255,255,255,.22);font-size:10px;white-space:nowrap;">${dxp}/${txp} XP</span>
+          </div>
+        </div>
+        <span style="color:rgba(255,255,255,.22);font-size:12px;transform:${exp?'rotate(180deg)':'none'};transition:transform .2s;flex-shrink:0;">▼</span>
+      </div>
+      ${exp&&!locked?`<div style="border-top:1px solid rgba(255,255,255,.05);">${rows}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function toggleM(id){if(EXPANDED.has(id))EXPANDED.delete(id);else EXPANDED.add(id);renderMissions();}
+
+// ════════════════════════════════
+// TOGGLE TAREFA
+// ════════════════════════════════
+async function doTask(tid,tot){
+  const task=allTasks.find(t=>t.id===tid);if(!task)return;
+  const oldXP=G.xp;
+  if(G.completed.has(tid)){G.completed.delete(tid);G.xp=Math.max(0,G.xp-tot);G.health=Math.min(100,G.health+3);}
+  else{
+    G.completed.add(tid);G.xp+=tot;G.health=Math.min(100,G.health+2);
+    showXP(tot);
+    if(task.badge&&!G.badges.includes(task.badge)){G.badges.push(task.badge);toast(task.badge,'badge');}
+    const{c:ol}=getLevel(oldXP);const{c:nl}=getLevel(G.xp);
+    if(nl.level>ol.level)setTimeout(()=>toast(`${nl.icon} ${nl.title}!`,'level'),200);
+    checkDailies(task);
+    if(G.completed.size%7===0&&!CRISIS_NOW)triggerCrisis();
+    checkVote();
+    setTimeout(checkSkills,100);
+  }
+  renderAll();
+  await saveGameState();
+  if(pct()===100)showVictory();
+}
+
+function checkDailies(task){G.dailies.forEach(d=>{if(G.dailyProgress[d.id])return;if(d.dept&&d.dept!==task.dept)return;if(d.critical&&!task.critical)return;const cnt=[...G.completed].filter(id=>{const t=allTasks.find(x=>x.id===id);return t&&(!d.dept||t.dept===d.dept)&&(!d.critical||t.critical);}).length;if(cnt>=d.count){G.dailyProgress[d.id]=true;G.xp+=d.xp;toast(`${d.label} — +${d.xp} XP`,'daily');}});}
+
+function checkVote(){const v=VOTES.find(v=>v.phase===phaseId()&&!G.votes[v.id]);if(v)showVoteModal(v);}
+
+function checkSkills(){Object.values(SKILLS).forEach(sk=>{if(G.skillUnlocks.find(s=>s.dept===sk.dept))return;const dts=allTasks.filter(t=>t.dept===sk.dept);const done=dts.filter(t=>G.completed.has(t.id)).length;if(dts.length&&done/dts.length>=0.6){G.skillUnlocks.push({...sk});toast(`${sk.icon} ${sk.name} desbloqueada!`,'badge');renderSkillsSB();}});}
+
+function triggerCrisis(){const av=CRISIS.filter(c=>!G.resolvedCrises.has(c.id));if(!av.length)return;CRISIS_NOW=av[Math.floor(Math.random()*av.length)];showCrisisModal(CRISIS_NOW);}
+
+// ════════════════════════════════
+// PAINEL INVESTIDOR
+// ════════════════════════════════
+function toggleInvestor(){INV_OPEN=!INV_OPEN;document.getElementById('inv-panel').style.display=INV_OPEN?'block':'none';document.getElementById('btn-inv').textContent=INV_OPEN?'✕ Fechar':'📊 Investidor';if(INV_OPEN)renderInvestor();}
+
+function renderInvestor(){
+  const p=pct();const oc=p<30?'#EF4444':p<70?'#F59E0B':'#10B981';
+  const rad=50,circ=2*Math.PI*rad,dash=(p/100)*circ;
+  const reps=[{t:"Ficha Técnica",i:"📄",desc:"Dados do empreendimento",at:15},{t:"DRE Projetada",i:"📊",desc:"ADR: R$180 · RevPAR: R$117",at:30},{t:"Ranking OTAs",i:"🌐",desc:"Booking 42% · Expedia 28%",at:50},{t:"Projeção Financeira",i:"💰",desc:"ROI estimado 38 meses",at:75},{t:"Relatório Prontidão",i:"🚀",desc:"Todos os sistemas ok",at:90}];
+  const tl=MISSIONS.map(m=>{const md=m.tasks.every(t=>G.completed.has(t.id));const mp2=m.tasks.some(t=>G.completed.has(t.id));const mpc=Math.round(m.tasks.filter(t=>G.completed.has(t.id)).length/m.tasks.length*100);return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;"><div style="width:26px;height:26px;border-radius:50%;flex-shrink:0;background:${md?'rgba(16,185,129,.2)':mp2?'rgba(245,158,11,.2)':'rgba(255,255,255,.05)'};border:1px solid ${md?'#10B981':mp2?'#F59E0B':'rgba(255,255,255,.09)'};display:flex;align-items:center;justify-content:center;font-size:11px;">${md?'✅':mp2?'⏳':m.icon}</div><div style="flex:1;"><div style="font-size:11px;color:rgba(255,255,255,.45);"><span style="color:${m.color};font-weight:700;">${m.phase}</span> — ${m.title}</div><div style="background:rgba(255,255,255,.06);border-radius:99px;height:2px;margin-top:3px;"><div style="background:${m.color};border-radius:99px;height:100%;width:${mpc}%;"></div></div></div><span style="color:rgba(255,255,255,.25);font-size:10px;">${mpc}%</span></div>`;}).join('');
+  const vts=Object.entries(G.votes).map(([id,ch])=>{const v=VOTES.find(d=>d.id===id);return v?`<div class="card" style="padding:9px 13px;margin-bottom:6px;"><div style="color:rgba(255,255,255,.4);font-size:11px;margin-bottom:2px;">${v.q}</div><div style="color:#F3703A;font-weight:700;font-size:12px;">✓ ${ch}</div></div>`:''}).join('');
+  document.getElementById('inv-body').innerHTML=`
+    <div class="card" style="text-align:center;padding:18px;margin-bottom:11px;">
+      <div style="position:relative;width:116px;height:116px;margin:0 auto;">
+        <svg width="116" height="116" style="transform:rotate(-90deg);"><circle cx="58" cy="58" r="${rad}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="58" cy="58" r="${rad}" fill="none" stroke="${oc}" stroke-width="7" stroke-dasharray="${dash} ${circ-dash}" stroke-linecap="round" style="transition:stroke-dasharray 1s;"/></svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span style="font-size:21px;font-weight:800;">${p}%</span><span style="font-size:9px;color:rgba(255,255,255,.4);">Prontidão</span></div>
+      </div>
+      <span style="background:rgba(255,255,255,.07);color:${oc};border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;display:inline-block;margin-top:7px;">${p<30?'🔴 Em Risco':p<70?'🟡 Em Progresso':p<100?'🟢 Quase Lá!':'🚀 Pronto!'}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px;">
+      ${[{l:"Tarefas",v:`${G.completed.size}/${allTasks.length}`,i:"✅",c:"#10B981"},{l:"Saúde",v:`${G.health}%`,i:"❤️",c:G.health>60?'#10B981':G.health>30?'#F59E0B':'#EF4444'},{l:"XP Equipe",v:teamXP().toLocaleString('pt-BR'),i:"⚡",c:"#0EA5E9"},{l:"Conquistas",v:G.badges.length,i:"🏆",c:"#FFD700"}].map(k=>`<div class="card" style="text-align:center;padding:9px;"><div style="font-size:17px;">${k.i}</div><div style="color:${k.c};font-weight:800;font-size:15px;">${k.v}</div><div style="color:rgba(255,255,255,.38);font-size:10px;">${k.l}</div></div>`).join('')}
+    </div>
+    <div style="color:rgba(255,255,255,.38);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">📂 Relatórios</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:13px;">${reps.map(x=>{const ul=p>=x.at;return `<div class="card" style="padding:9px 13px;display:flex;align-items:center;gap:9px;opacity:${ul?1:.4};"><span style="font-size:19px;flex-shrink:0;">${ul?x.i:'🔒'}</span><div style="flex:1;"><div style="color:${ul?'rgba(255,255,255,.85)':'rgba(255,255,255,.25)'};font-weight:600;font-size:13px;">${x.t}</div><div style="color:rgba(255,255,255,.28);font-size:11px;">${ul?x.desc:`Disponível em ${x.at}%`}</div></div>${ul?'<span style="background:rgba(16,185,129,.12);color:#10B981;border-radius:99px;padding:2px 7px;font-size:9px;font-weight:700;">✓</span>':''}</div>`;}).join('')}</div>
+    ${vts?`<div style="color:rgba(255,255,255,.38);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">✅ Decisões</div>${vts}`:''}
+    <div style="color:rgba(255,255,255,.38);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">📅 Timeline</div>
+    ${tl}
+    <button onclick="pullFromAssistant()" style="margin-top:11px;width:100%;background:rgba(14,165,233,.12);border:1px solid rgba(14,165,233,.3);border-radius:9px;padding:9px;color:#38BDF8;font-size:11px;font-weight:700;cursor:pointer;font-family:'Poppins',sans-serif;">↙ Sincronizar com Assistente Xtay</button>`;
+}
+
+// ════════════════════════════════
+// CRISIS
+// ════════════════════════════════
+function showCrisisModal(c){
+  document.getElementById('cr-icon').textContent=c.icon;document.getElementById('cr-title').textContent=c.title;document.getElementById('cr-desc').textContent=c.desc;
+  const d=DEPT[c.dept]||{text:'#fff',label:c.dept};
+  document.getElementById('cr-info').innerHTML=`<span style="color:rgba(255,255,255,.5);">Dept: </span><span style="color:${d.text};font-weight:700;">${d.label}</span><span style="color:rgba(255,255,255,.5);"> · </span><span style="color:#FFD700;font-weight:700;">+${c.xp} XP se resolver</span>`;
+  document.getElementById('cr-btn').textContent=`🛠️ Resolver (+${c.xp} XP)`;
+  document.getElementById('cr-btn').onclick=resolveCrisis;
+  document.getElementById('ov-crisis').style.display='flex';
+}
+async function resolveCrisis(){
+  if(!CRISIS_NOW)return;
+  G.resolvedCrises.add(CRISIS_NOW.id);G.xp+=CRISIS_NOW.xp;G.health=Math.min(100,G.health+8);
+  CRISIS_NOW=null;document.getElementById('ov-crisis').style.display='none';
+  toast('Crise resolvida! +XP','crisis');renderAll();await saveGameState();
+}
+function dismissCrisis(){CRISIS_NOW=null;G.health=Math.max(0,G.health-10);document.getElementById('ov-crisis').style.display='none';renderAll();}
+
+// ════════════════════════════════
+// VOTE
+// ════════════════════════════════
+function showVoteModal(v){
+  VOTE_NOW=v;VOTE_SEL=null;
+  document.getElementById('vote-q').textContent=v.q;
+  document.getElementById('vote-opts').innerHTML=v.opts.map(o=>`<button onclick="selVote('${o.replace(/'/g,"\\'")}',this)" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:10px 13px;color:rgba(255,255,255,.5);font-size:13px;text-align:left;width:100%;cursor:pointer;font-family:'Poppins',sans-serif;transition:all .2s;">${o}</button>`).join('');
+  const b=document.getElementById('vote-ok');b.style.opacity='.4';b.disabled=true;
+  document.getElementById('ov-vote').style.display='flex';
+}
+function selVote(o,btn){VOTE_SEL=o;document.querySelectorAll('#vote-opts button').forEach(b=>{b.style.background='rgba(255,255,255,.04)';b.style.borderColor='rgba(255,255,255,.09)';b.style.color='rgba(255,255,255,.5)';b.style.fontWeight='400';});btn.style.background='rgba(243,112,58,.12)';btn.style.borderColor='rgba(243,112,58,.35)';btn.style.color='#F3703A';btn.style.fontWeight='700';const c=document.getElementById('vote-ok');c.style.opacity='1';c.disabled=false;}
+async function confirmVote(){if(!VOTE_SEL||!VOTE_NOW)return;G.votes[VOTE_NOW.id]=VOTE_SEL;G.xp+=100;VOTE_NOW=null;document.getElementById('ov-vote').style.display='none';toast('Decisão registrada! +100 XP','badge');renderAll();await saveGameState();}
+
+// ════════════════════════════════
+// VICTORY
+// ════════════════════════════════
+function showVictory(){
+  document.getElementById('vict-title').innerHTML=`${PROP?.nome}<br><span style="color:#F3703A;">está pronto para decolar!</span>`;
+  document.getElementById('vict-stats').innerHTML=[{v:`${G.xp.toLocaleString('pt-BR')} XP`,l:"Conquistados",i:"⚡"},{v:G.badges.length,l:"Conquistas",i:"🏆"},{v:"100%",l:"Prontidão",i:"✅"}].map(s=>`<div style="background:rgba(255,255,255,.06);border-radius:11px;padding:11px 15px;min-width:85px;text-align:center;"><div style="font-size:19px;">${s.i}</div><div style="color:#F3703A;font-weight:800;font-size:17px;">${s.v}</div><div style="color:rgba(255,255,255,.38);font-size:10px;">${s.l}</div></div>`).join('');
+  document.getElementById('vict-badges').innerHTML=G.badges.map(b=>`<span style="background:rgba(255,215,0,.12);color:#FFD700;border:1px solid rgba(255,215,0,.25);border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;">${b}</span>`).join('');
+  document.getElementById('ov-victory').style.display='flex';
+}
+function resetGame(){const pool=[...DAILY_POOL].sort(()=>Math.random()-.5);G={completed:new Set(),xp:0,badges:[],streak:0,health:100,skillUnlocks:[],votes:{},resolvedCrises:new Set(),dailies:pool.slice(0,3),dailyProgress:{}};EXPANDED=new Set();document.getElementById('ov-victory').style.display='none';renderAll();saveGameState();}
+
+// ════════════════════════════════
+// TOAST / XP POPUP
+// ════════════════════════════════
+function toast(msg,type){
+  if(_toastT)clearTimeout(_toastT);
+  const cl={badge:['#F3703A','rgba(243,112,58,.25)'],crisis:['#10B981','rgba(16,185,129,.25)'],daily:['#10B981','rgba(16,185,129,.25)'],level:['#FFD700','rgba(255,215,0,.25)'],error:['#EF4444','rgba(239,68,68,.25)']};
+  const ic={badge:'🏆',crisis:'🛠️',daily:'🎯',level:'⬆️',error:'⚠️'};
+  const tt={badge:'Conquista!',crisis:'Crise Resolvida!',daily:'Missão Diária!',level:'Subiu de Nível!',error:'Aviso'};
+  const[c,g]=cl[type]||cl.badge;
+  const el=document.getElementById('toast');
+  el.style.cssText=`position:fixed;bottom:22px;right:22px;z-index:1500;max-width:280px;border-radius:13px;padding:11px 15px;border:2px solid ${c};background:linear-gradient(135deg,#1A1A3E,#0F0F2A);box-shadow:0 0 22px ${g};animation:slideIn .4s ease;display:flex;align-items:center;gap:9px;`;
+  el.innerHTML=`<span style="font-size:22px;flex-shrink:0;">${ic[type]||'✨'}</span><div><div style="color:${c};font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:1px;">${tt[type]||''}</div><div style="color:rgba(255,255,255,.88);font-weight:500;margin-top:1px;font-size:12px;">${msg}</div></div>`;
+  _toastT=setTimeout(()=>el.style.display='none',4000);
+}
+
+function showXP(a){
+  if(_xpT)clearTimeout(_xpT);
+  const el=document.getElementById('xppop');
+  el.style.cssText='position:fixed;bottom:80px;right:22px;z-index:2000;pointer-events:none;font-size:21px;font-weight:900;color:#FFD700;text-shadow:0 0 10px rgba(255,215,0,.6);animation:floatUp 1.4s ease forwards;display:block;';
+  el.textContent=`+${a} XP ✨`;
+  _xpT=setTimeout(()=>el.style.display='none',1400);
+}
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  const url=localStorage.getItem('xtay_url');
+  const key=localStorage.getItem('xtay_key');
+  if(url&&key){
+    document.getElementById('sb-url').value=url;
+    document.getElementById('sb-key').value=key;
+    SB={url,key};DEMO=false;
+    sync('ok','Supabase conectado');
+    showScreen('splash');loadProperties();
+  } else {
+    sync('error','Não conectado');
+  }
+});
+</script>
+</body>
+</html>
